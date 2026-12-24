@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skilllint-evidence"
+version = "0.1.0"
+description = "Offline agent-skill manifest linting and portable evidence reports"
+requires-python = ">=3.11"
+dependencies = ["PyYAML>=6.0,<7"]
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+
+[project.scripts]
+skilllint = "skilllint.cli:main"
+
+[tool.setuptools]
+packages = ["skilllint"]
