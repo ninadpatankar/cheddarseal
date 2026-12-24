@@ -1,0 +1,5 @@
+# Observed in cloud Python 3.12.16; not a cross-matrix artifact lock.
+PyYAML==6.0.3
+setuptools==84.2.1
+wheel==0.48.0
+pip==26.3
