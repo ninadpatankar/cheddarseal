@@ -1,4 +1,4 @@
-# Contributing to SkillLint
+# Contributing to CheddarSeal
 
 Start with a specific reproducible issue and the documented limitations. For changes, include a small synthetic reproducer, tests for expected and failure behavior, and a concise rationale. Never submit personal data, secrets, or third-party proprietary material.
 

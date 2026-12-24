@@ -7,7 +7,7 @@ import tempfile
 
 ROOT=Path(__file__).resolve().parents[1]
 def run(path,*args):
-    return subprocess.run([sys.executable,"-m","skilllint",str(path),"--format","json",*args],
+    return subprocess.run([sys.executable,"-m","cheddarseal",str(path),"--format","json",*args],
                           cwd=ROOT,capture_output=True,text=True)
 def evaluate():
     clean=run(ROOT/"examples/clean","--policy","examples/local-only.toml","--strict")

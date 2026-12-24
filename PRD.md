@@ -1,4 +1,4 @@
-# Product requirements — SkillLint 0.1
+# Product requirements — CheddarSeal 0.1.1
 
 ## Problem and users
 Developers share agent skills as Markdown instruction packages. Before adopting one, they need a repeatable way to check manifest hygiene, capability declarations and link boundaries without executing it. Primary user: a developer reviewing a local skill before committing it; secondary user: maintainers adding a CI gate.
@@ -7,7 +7,7 @@ Developers share agent skills as Markdown instruction packages. Before adopting 
 No agent integration, execution, sandbox enforcement, LLM classification, network calls, security certification, supply-chain verification, arbitrary script audit, remote deployment, or scanning private account data. No user-data telemetry.
 
 ## Experience
-Run `skilllint ./skills --policy policy.toml --strict --format json`; view a deterministic machine-readable report, act on rule codes, and gate CI on a nonzero exit. The policy is explicitly supplied by a trusted reviewer, not auto-loaded from untrusted scanned files.
+Run `cheddarseal ./skills --policy policy.toml --strict --format json`; view a deterministic machine-readable report, act on rule codes, and gate CI on a nonzero exit. The policy is explicitly supplied by a trusted reviewer, not auto-loaded from untrusted scanned files.
 
 ## Acceptance criteria
 | ID | Requirement | Gate |
@@ -24,7 +24,8 @@ Run `skilllint ./skills --policy policy.toml --strict --format json`; view a det
 | A10 | Reports do not contain raw source body/excerpts or absolute paths | secret sentinel absent |
 | A11 | Dependency and security constraints | PyYAML SafeLoader, aliases/anchors/tags rejected, file/token/depth limits |
 | A13 | Inaccessible directory during traversal | Fail closed with exit 2, even if other valid skills were found |
-| A12 | CI and docs | clean fixture command and test matrix; limitations documented; no remote publish |
+| A12 | CI and docs | clean fixture command and test matrix; limitations documented; no unsupported public claims |
+| A14 | Distinct package/import/command identity | wheel metadata and entrypoint use cheddarseal only; reject legacy-name files or entrypoints |
 
 ## Risk assessment
 Static-only findings can miss attacks or report benign examples. Misinterpretation of permission declarations as enforcement is a product risk, mitigated by explicit documentation and exact allowlist terminology. Filesystem race handling requires stable local directories; a scanner is not an adversarial filesystem sandbox. Skill filenames and capability names may themselves reveal information. Evidence JSON is unsigned.

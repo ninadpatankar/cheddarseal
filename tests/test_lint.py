@@ -7,8 +7,8 @@ import tempfile
 import unittest
 
 from unittest.mock import patch
-from skilllint.lint import scan, LIMIT
-from skilllint.cli import main
+from cheddarseal.lint import scan, LIMIT
+from cheddarseal.cli import main
 
 CLEAN = """---
 name: sample
@@ -35,7 +35,7 @@ class LintTests(unittest.TestCase):
     def rules(self,policy=None):
         return {f["rule"] for f in self.findings(policy)}
     def cli(self,*args):
-        return subprocess.run([sys.executable,"-m","skilllint",str(self.root),*args],capture_output=True,text=True)
+        return subprocess.run([sys.executable,"-m","cheddarseal",str(self.root),*args],capture_output=True,text=True)
     def test_clean(self):
         self.write(CLEAN)
         self.assertEqual(self.findings(),[])

@@ -32,8 +32,20 @@ class ProvenanceTests(unittest.TestCase):
         self.assertIn("--profile ci",w)
         self.assertIn("pip check",w)
 
+    def test_entry_points_reject_collision(self):
+        m.validate_entry_points(b"[console_scripts]\ncheddarseal = cheddarseal.cli:main\n")
+        bad = (
+            b"[console_scripts]\nskilllint = cheddarseal.cli:main\n",
+            b"[console_scripts]\ncheddarseal = skilllint.cli:main\n",
+            b"[console_scripts]\ncheddarseal = cheddarseal.cli:main\nskilllint = cheddarseal.cli:main\n",
+            b"[console_scripts]\ncheddarseal = cheddarseal.cli:main\n[other]\nextra = cheddarseal.cli:main\n",
+        )
+        for payload in bad:
+            with self.assertRaises(ValueError):
+                m.validate_entry_points(payload)
+
     def test_wheel_entry_allowlist_rejects_extra_missing_duplicate(self):
         expected=sorted(m.OWN_WHEEL_ENTRIES)
         m.validate_wheel_names(expected)
-        for wrong in (expected+["skilllint/extra.py"],expected[:-1],expected+[expected[0]],expected+["other.dist-info/METADATA"]):
+        for wrong in (expected+["cheddarseal/extra.py"],expected+["skilllint/__init__.py"],expected[:-1],expected+[expected[0]],expected+["other.dist-info/METADATA"]):
             with self.assertRaises(ValueError):m.validate_wheel_names(wrong)

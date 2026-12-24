@@ -73,12 +73,20 @@ def inventory_vendored():
     return records
 
 OWN_WHEEL_ENTRIES = frozenset({
-    "skilllint/__init__.py", "skilllint/__main__.py", "skilllint/cli.py", "skilllint/lint.py",
-    *("skilllint_evidence-0.1.0.dist-info/"+p for p in ("METADATA","RECORD","WHEEL","entry_points.txt","licenses/LICENSE","top_level.txt"))
+    "cheddarseal/__init__.py", "cheddarseal/__main__.py", "cheddarseal/cli.py", "cheddarseal/lint.py",
+    *("cheddarseal-0.1.1.dist-info/"+p for p in ("METADATA","RECORD","WHEEL","entry_points.txt","licenses/LICENSE","top_level.txt"))
 })
 def validate_wheel_names(names):
     if len(names)!=len(OWN_WHEEL_ENTRIES) or set(names)!=OWN_WHEEL_ENTRIES:
         raise ValueError("unexpected, missing, or duplicate wheel entries")
+def validate_entry_points(data):
+    from configparser import ConfigParser
+    config = ConfigParser(interpolation=None, strict=True)
+    config.optionxform = str
+    config.read_string(data.decode("utf-8"))
+    if config.sections() != ["console_scripts"] or dict(config["console_scripts"]) != {"cheddarseal":"cheddarseal.cli:main"} or config.defaults():
+        raise ValueError("unexpected, missing, or colliding console entrypoint")
+
 def inspect_wheel(path):
     with zipfile.ZipFile(path) as z:
         names=z.namelist()
@@ -86,12 +94,15 @@ def inspect_wheel(path):
         metadata_name=next(n for n in names if n.endswith(".dist-info/METADATA"))
         from email import message_from_bytes
         m=message_from_bytes(z.read(metadata_name))
-        if m["Name"] != "skilllint-evidence" or m["Version"] != "0.1.0" or m["License-Expression"] != "MIT":
+        if m["Name"] != "cheddarseal" or m["Version"] != "0.1.1" or m["License-Expression"] != "MIT":
             raise ValueError("wheel metadata mismatch")
         if not any(n.endswith(".dist-info/licenses/LICENSE") for n in names):
             raise ValueError("own MIT license not included")
-        if any(not (n.startswith("skilllint/") or ".dist-info/" in n) for n in names):
+        if any(not (n.startswith("cheddarseal/") or ".dist-info/" in n) for n in names):
             raise ValueError("unexpected wheel content")
+        validate_entry_points(z.read("cheddarseal-0.1.1.dist-info/entry_points.txt"))
+        if z.read("cheddarseal-0.1.1.dist-info/top_level.txt").decode("utf-8").strip() != "cheddarseal":
+            raise ValueError("unexpected top-level import")
         actual=m.get_all("Requires-Dist") or []
         if actual != ["PyYAML<7,>=6.0.5"]:
             raise ValueError("wheel runtime declaration changed")
@@ -109,7 +120,7 @@ def bom(packages, artifact, vendor_records, libyaml, qualified):
     for n,v in ACTION_PINS.items():
         components.append({"type":"application","name":n,"version":v,"bom-ref":"github:"+n+"@"+v,
                            "properties":[{"name":"inventory:role","value":"ci-action"},
-                                         {"name":"inventory:license-verification","value":"not inspected; release gate pending"}]})
+                                         {"name":"inventory:license-verification","value":"primary source notices separate; whole runner not attested"}]})
     for parent in vendor_records:
         for v in parent["components"]:
             components.append({"type":"library","name":v["name"],"version":v["version"],
@@ -124,12 +135,12 @@ def bom(packages, artifact, vendor_records, libyaml, qualified):
                        "properties":[{"name":"inventory:role","value":"runtime-native-extension-backend"},
                                      {"name":"inventory:qualification","value":"qualified_ci_runtime" if qualified else "local_below_runtime_floor"}]})
     return {"bomFormat":"CycloneDX","specVersion":"1.6","version":1,
-            "metadata":{"component":{"type":"application","name":"skilllint-evidence","version":"0.1.0",
-                                     "bom-ref":"application:skilllint-evidence@0.1.0",
+            "metadata":{"component":{"type":"application","name":"cheddarseal","version":"0.1.1",
+                                     "bom-ref":"application:cheddarseal@0.1.1",
                                      "hashes":[{"alg":"SHA-256","content":artifact["sha256"]}],
                                      "licenses":[{"license":{"id":"MIT"}}]},
                         "properties":[{"name":"inventory:scope","value":"observed local top-level runtime/build tools and pinned CI actions; not full transitive or vendored inventory; schema not independently validated"}]},
-            "components":components,"dependencies":[{"ref":"application:skilllint-evidence@0.1.0","dependsOn":[yaml_ref]},{"ref":yaml_ref,"dependsOn":[lib_ref]},{"ref":lib_ref,"dependsOn":[]}]}
+            "components":components,"dependencies":[{"ref":"application:cheddarseal@0.1.1","dependsOn":[yaml_ref]},{"ref":yaml_ref,"dependsOn":[lib_ref]},{"ref":lib_ref,"dependsOn":[]}]}
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("--wheel",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--profile",choices=("local","ci"),default="local");p.add_argument("--wheel-inputs",type=Path);args=p.parse_args()
@@ -167,10 +178,10 @@ def main():
         if len(input_artifacts)!=3 or len(set_rows)!=1 or len(yaml_rows)!=1 or len(pip_rows)!=1:
             raise ValueError("CI dependency inputs do not match exact name/platform/hash review")
         # Verify the actual installed project's Python module bytes against the replayed wheel.
-        project=md.distribution("skilllint-evidence")
+        project=md.distribution("cheddarseal")
         with zipfile.ZipFile(args.wheel) as z:
             for name in z.namelist():
-                if name.startswith("skilllint/") and not name.endswith("/"):
+                if name.startswith("cheddarseal/") and not name.endswith("/"):
                     if sha(project.locate_file(name).read_bytes())!=sha(z.read(name)):
                         raise ValueError("installed project module differs from replayed wheel")
     
@@ -186,7 +197,7 @@ def main():
               "packages":packages,"vendored_inventory":vendor_records,"complete_license_review":False,"artifact":artifact,"action_pins":ACTION_PINS,
               "limitations":["Local PyYAML 6.0.3 is below the candidate runtime floor; local test runs are compatibility regression only." if args.profile=="local" else "This CI evidence covers this runner only, not the entire matrix.",
                             "No external dependency distributions downloaded locally, no dependency archive hashes available." if args.profile=="local" else "CI input archives verified against reviewed hashes.",
-                            "Build-tool vendored metadata and notice hashes captured; some component license adjudication and action transitive licenses remain incomplete.",
+                            "This runtime inventory records observed metadata and notice digests; external build/tool license review is separate and the runner is not fully attested.",
                             "CycloneDX-shaped JSON not validated against official schema; no claim of compliance, SLSA or signed attestation."]}
     args.out.mkdir(parents=True,exist_ok=True)
     for name, record in (("observed-"+args.profile+".json",evidence),("bom.cdx.json",bom(packages,artifact,vendor_records,libyaml,args.profile=="ci"))):
