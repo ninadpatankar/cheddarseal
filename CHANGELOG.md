@@ -2,6 +2,8 @@
 
 ## Unreleased — v0.1.1
 
+- Correct top-level Markdown fence tracking by marker character, length and closing-line syntax; recognize only Markdown line endings and keep heuristic scanning active inside examples.
+
 - Rename the project, Python import, installed command and distribution to CheddarSeal to avoid collision with an unrelated third-party linter.
 - Preserve lint rules, report schema, policy and example semantics.
 - Tighten package-name and console-entrypoint checks; refresh the historical validation and dependency scope.

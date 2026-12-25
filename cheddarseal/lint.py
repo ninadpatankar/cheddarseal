@@ -11,6 +11,7 @@ MAX_FILES = 500
 NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 TOOL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}$")
 LINK = re.compile(r"(?<!!)\[[^\]\n]*\]\(\s*(?:<([^>\n]+)>|([^\s)]+))")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 PERMISSIONS = {"read-files", "write-files", "network", "execute", "send-message", "spend-money"}
 HIGH_IMPACT = {"network", "execute", "send-message", "spend-money", "write-files"}
 PATTERNS = (
@@ -92,7 +93,12 @@ def _lint_file(path, root, policy):
     try:
         data = _read_bounded(path)
         result["sha256"] = hashlib.sha256(data).hexdigest()
-        lines = data.decode("utf-8").splitlines()
+        # Markdown recognizes LF, CRLF and CR as line endings. Preserve other
+        # control/Unicode separators as content so they cannot close a fence.
+        normalized = data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+        lines = normalized.split("\n") if normalized else []
+        if normalized.endswith("\n"):
+            lines.pop()
     except (OSError, UnicodeError, ValueError):
         findings.append(_finding("error", "F002", "Skill cannot be read as UTF-8 within size limit."))
         return result
@@ -133,17 +139,25 @@ def _lint_file(path, root, policy):
     body = lines[offset:]
     if not any(line.strip() for line in body):
         findings.append(_finding("warning","M005","No instruction body found."))
-    fence = False
+    fence = None
     for idx,line in enumerate(body, offset+1):
         # Fenced snippets are still scanned heuristically, not executed.
         for rule, pattern, msg in PATTERNS:
             if pattern.search(line):
                 findings.append(_finding("warning",rule,msg,idx))
-        if line.lstrip().startswith(("~~~","```")):
-            fence = not fence
+        marker = FENCE.match(line)
+        if fence is not None:
+            if marker:
+                run, suffix = marker.groups()
+                if run[0] == fence[0] and len(run) >= len(fence) and not suffix.strip(" \t"):
+                    fence = None
             continue
-        if fence:
-            continue
+        if marker:
+            run, suffix = marker.groups()
+            # A backtick opener cannot have backticks in its info string.
+            if run[0] == "~" or "`" not in suffix:
+                fence = run
+                continue
         for match in LINK.finditer(line):
             target = match.group(1) or match.group(2)
             try:

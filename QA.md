@@ -5,4 +5,4 @@
 4. Verify example, script entrypoint and installable console command; review local vs remote CI evidence independently.
 5. Critical PM: reject claims of enforcement, certification or detector accuracy; ensure feature is useful for before-install review.
 6. Verify installed CheddarSeal command and import coexist with a separately installed unrelated-name stub; wheel allowlist must reject legacy names.
-7. Record exact commit hash, environment, commands, failures and disposition. Do not approve publication until independent reviewer signs off; no public release is claimed.
+7. Record exact commit hash, environment, commands, failures and disposition. Do not approve a new revision until independent reviewer signs off; verify exact public source separately. No package-registry release or production deployment is claimed.
