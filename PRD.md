@@ -25,6 +25,7 @@ Run `cheddarseal ./skills --policy policy.toml --strict --format json`; view a d
 | A11 | Dependency and security constraints | PyYAML SafeLoader, aliases/anchors/tags rejected, file/token/depth limits |
 | A13 | Inaccessible directory during traversal | Fail closed with exit 2, even if other valid skills were found |
 | A12 | CI and docs | clean fixture command and test matrix; limitations documented; no unsupported public claims |
+| A15 | Top-level Markdown fence state | Ignore literal links in valid fenced examples, resume checking prose links after matching close; preserve heuristic scanning in code; only LF/CRLF/CR delimit lines |
 | A14 | Distinct package/import/command identity | wheel metadata and entrypoint use cheddarseal only; reject legacy-name files or entrypoints |
 
 ## Risk assessment

@@ -1,6 +1,6 @@
 # CheddarSeal
 
-> **Project status:** early, AI-assisted, human-directed offline prototype. The pre-rename implementation passed 25 unit tests and 9 executable acceptance checks on GitHub Actions (CPython 3.11–3.13). Version 0.1.1 is a source-only naming and packaging candidate with an unchanged linting engine; current verification is recorded in [validation and limitations](docs/LOCAL-VALIDATION.md). No PyPI release or production deployment is claimed.
+> **Project status:** early, AI-assisted, human-directed offline prototype. The pre-rename implementation passed 25 unit tests and 9 executable acceptance checks on GitHub Actions (CPython 3.11–3.13). The subsequent 0.1.1 naming and packaging milestone is historical; this maintenance increment corrects top-level Markdown fence and physical line handling. Current candidate evidence is recorded in [validation and limitations](docs/LOCAL-VALIDATION.md). No PyPI release or production deployment is claimed.
 
 A local static analyzer for agent skill directories. A skill is a small Markdown instruction package with YAML frontmatter. CheddarSeal checks its structure, local links, declared capabilities, and suspicious instruction patterns before you install or share it.
 
@@ -32,7 +32,7 @@ The first command reports one skill, zero findings. The second deliberately fail
 
 Uses an Agent Skills-inspired `name` and `description` layout. `allowed-tools` accepts an array or a whitespace-separated list of explicit identifiers; wildcard and parenthesized patterns are intentionally unsupported in this local profile. `permissions` is a **CheddarSeal extension**, not a standard or a runtime control. Optional TOML policy compares exact tool identifiers and permission names; no implicit capability inference.
 
-The tool discovers SKILL.md files recursively; hidden and symlinked directories are excluded. Local inline Markdown links outside fenced code must point to existing files inside their individual skill directory. External URLs aren't fetched. Markdown reference definitions, raw HTML, script contents and nested prose resources aren't analyzed. Text heuristics can flag benign examples or miss attacks.
+The tool discovers SKILL.md files recursively; hidden and symlinked directories are excluded. Local inline Markdown links outside top-level fenced code must point to existing files inside their individual skill directory. External URLs aren't fetched. Fence handling follows top-level marker type, minimum length and closing-line whitespace rules, with LF, CRLF and CR as line endings. This is not a complete Markdown parser; nested quote/list fences, Markdown reference definitions, raw HTML, script contents and nested prose resources are outside its scope. Text heuristics can flag benign examples or miss attacks.
 
 ## Evidence format
 
